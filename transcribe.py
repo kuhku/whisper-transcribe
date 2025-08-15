@@ -4,6 +4,7 @@ Whisper Transcribe CLI
 音声ファイルをテキストに変換するCLIツール
 """
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -196,7 +197,35 @@ def main():
             # 出力ファイル名が異なる場合はリネーム
             default_output = input_path.with_suffix(f".{output_format}")
             if default_output != output_path and default_output.exists():
-                default_output.rename(output_path)
+                # 既存ファイルの処理
+                if output_path.exists():
+                    try:
+                        output_path.unlink()  # 既存ファイルを削除
+                        if args.verbose:
+                            print(f"[info] Removed existing file: {output_path}", file=sys.stderr)
+                    except OSError as e:
+                        print(f"Error removing existing file {output_path}: {e}", file=sys.stderr)
+                        sys.exit(1)
+                
+                # ファイルのリネーム（アトミック操作）
+                try:
+                    os.replace(str(default_output), str(output_path))
+                    if args.verbose:
+                        print(f"[info] Renamed {default_output} to {output_path}", file=sys.stderr)
+                except OSError as e:
+                    error_msg = f"Error renaming {default_output} to {output_path}: {e}"
+                    if args.verbose:
+                        print(f"[error] {error_msg}", file=sys.stderr)
+                        # 権限エラーの詳細情報を提供
+                        if e.errno == 13:  # Permission denied
+                            print(f"[error] Permission denied. Check file permissions and disk space.", file=sys.stderr)
+                        elif e.errno == 28:  # No space left on device
+                            print(f"[error] No space left on device.", file=sys.stderr)
+                        elif e.errno == 30:  # Read-only file system
+                            print(f"[error] Read-only file system.", file=sys.stderr)
+                    else:
+                        print(f"Error: {error_msg}", file=sys.stderr)
+                    sys.exit(1)
             
             if args.verbose:
                 print(f"[info] Saved {output_format.upper()} to: {output_path}", file=sys.stderr)

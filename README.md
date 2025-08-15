@@ -43,13 +43,27 @@ source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. MPS設定（Apple Silicon Mac向け）
+### 3. Apple Silicon Mac (M1/M2/M3/M4) での使用について
 
-Apple Silicon Macを使用している場合、以下の環境変数を設定することを推奨：
+**重要**: 現在、PyTorch 2.8.0のSparseMPSバックエンドに互換性問題があるため、MPS (Metal Performance Shaders) は一時的に無効化されており、CPUモードで動作します。
+
+#### CPU性能を最大化するための設定:
 
 ```bash
-export PYTORCH_ENABLE_MPS_FALLBACK=1
+# Apple SiliconのCPUコアを最大限活用
+# M1: 8コア, M1 Pro/Max: 10コア, M2: 8コア, M2 Pro: 10-12コア, M2 Max: 12コア
+# M3: 8コア, M3 Pro: 11-12コア, M3 Max: 14-16コア
+# M4: 10コア, M4 Pro: 12-14コア, M4 Max: 14-16コア
+
+# 例: M4 Macの場合
+python transcribe.py audio.m4a --language ja --model medium --threads 10
+
+# メモリを潤沢に使って高速化
+export OMP_NUM_THREADS=10  # OpenMPスレッド数
+export MKL_NUM_THREADS=10  # MKLスレッド数（インストールされている場合）
 ```
+
+**注意**: PyTorchの将来のバージョンでMPSサポートが修正され次第、GPUアクセラレーションが利用可能になります。
 
 ## 使い方
 
@@ -102,13 +116,13 @@ python transcribe.py voice.m4a --verbose --language ja
 
 ## モデルの選択指針
 
-| モデル | サイズ | 用途 | 推奨環境 |
-|--------|--------|------|----------|
-| tiny | 39 MB | 高速処理、概要把握 | CPU |
-| base | 74 MB | バランス型 | CPU |
-| small | 244 MB | 一般的な用途 | CPU/GPU |
-| medium | 769 MB | 高精度 | GPU/MPS |
-| large | 1550 MB | 最高精度 | GPU/MPS |
+| モデル | サイズ | 用途 | 推奨環境 | M4 Macでの処理時間目安 (10分音声) |
+|--------|--------|------|----------|-----------------------------------|
+| tiny | 39 MB | 高速処理、概要把握 | CPU | 約30秒 |
+| base | 74 MB | バランス型 | CPU | 約1分 |
+| small | 244 MB | 一般的な用途 | CPU | 約2-3分 |
+| medium | 769 MB | 高精度 | CPU (現在) | 約5-7分 |
+| large | 1550 MB | 最高精度 | CPU (現在) | 約10-15分 |
 
 ## サポートする音声形式
 
@@ -163,13 +177,21 @@ Out of memory loading model 'large' on mps.
 
 → より小さいモデル（small/medium）を使用するか、CPUモードで実行してください
 
-### MPS関連のエラー（Apple Silicon）
+### Apple Silicon Macでのパフォーマンス最適化
 
-```
-[warning] MPS operation failed, falling back to CPU
+```bash
+# CPUパフォーマンスを最大化する設定
+export OMP_NUM_THREADS=10  # M4の場合
+export VECLIB_MAXIMUM_THREADS=10
+
+# 高速処理（精度と速度のバランス）
+python transcribe.py audio.m4a --language ja --model small --threads 10
+
+# 最高精度（時間に余裕がある場合）
+python transcribe.py audio.m4a --language ja --model large --threads 10
 ```
 
-→ 自動的にCPUにフォールバックされます。環境変数 `PYTORCH_ENABLE_MPS_FALLBACK=1` を設定することで安定性が向上します
+**MPSサポート状況**: PyTorch 2.8.0の`SparseMPS`バックエンドの問題により、現在MPSは無効化されています。将来のPyTorchアップデートで修正予定です。
 
 ## ライセンス
 

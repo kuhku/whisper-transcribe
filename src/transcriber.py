@@ -73,12 +73,13 @@ class WhisperTranscriber:
         try:
             self.model = whisper.load_model(model_name, device=device)
         except RuntimeError as e:
-            if "out of memory" in str(e).lower():
+            error_msg = str(e).lower()
+            if "out of memory" in error_msg:
                 raise RuntimeError(
                     f"Out of memory loading model '{model_name}' on {device}. "
                     f"Try a smaller model (small/medium) or use CPU device."
                 )
-            elif device == "mps" and "not implemented" in str(e).lower():
+            elif device == "mps" and ("not implemented" in error_msg or "sparsemps" in error_msg):
                 print(f"[warning] MPS operation failed, falling back to CPU", file=sys.stderr)
                 self.device = "cpu"
                 self.fp16 = False

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import os
 import sys
+import shutil
 from pathlib import Path
 
 # プロジェクトルートのパスを設定
@@ -20,6 +21,10 @@ class TestCLIIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """テスト用音声ファイルの準備"""
+        # ffmpegの可用性をチェック
+        if shutil.which("ffmpeg") is None:
+            raise unittest.SkipTest("ffmpeg is not installed or not available in PATH")
+        
         cls.test_audio = PROJECT_ROOT / "test_audio.wav"
         if not cls.test_audio.exists():
             # サンプル音声を生成（サイン波）

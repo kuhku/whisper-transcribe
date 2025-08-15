@@ -205,3 +205,19 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Whisper models cache
+~/.cache/whisper/
+
+# Audio test files
+*.m4a
+*.mp4
+*.wav
+*.mp3
+*.caf
+*.aac
+
+# Output files
+*.srt
+*.vtt
+!docs/*.txt

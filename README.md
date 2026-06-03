@@ -32,7 +32,7 @@ choco install ffmpeg
 
 ```bash
 # リポジトリのクローン
-git clone https://github.com/yourusername/whisper-transcribe.git
+git clone https://github.com/kuhku/whisper-transcribe.git
 cd whisper-transcribe
 
 # 仮想環境の作成（推奨）
